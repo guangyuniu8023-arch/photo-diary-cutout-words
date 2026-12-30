@@ -33,6 +33,8 @@ FPS = 30
 DEFAULT_SEG_FRAMES = [156, 156, 144, 188]
 DEFAULT_COLORS = ["#78cfdc", "#f0cf4f", "#6fa8dc", "#f0cf4f"]
 INK_COLOR = (16, 16, 27)  # #10101b
+VIDEO_EXTS = {".mp4", ".mov", ".mkv", ".webm", ".m4v", ".avi"}
+MAX_PAGES = 60
 
 DEFAULT_TEXTS = [
     "Today the quiet light paused along the frame and stayed awhile.",
@@ -432,11 +434,9 @@ def resolve_inputs(config: dict[str, Any], skill_dir: Path) -> dict[str, Any]:
     if num_pages <= 0:
         if isinstance(raw_pages, list) and raw_pages:
             num_pages = len(raw_pages)
-        elif texts:
-            num_pages = max(4, len(texts)) if len(sources) >= 4 else max(len(texts), min(4, max(len(sources), 4)))
         else:
-            num_pages = 4
-    num_pages = max(1, min(8, num_pages))
+            num_pages = len(sources)
+    num_pages = max(1, min(MAX_PAGES, num_pages))
 
     raw_colors = config.get("colors") or config.get("palette")
     if isinstance(raw_colors, list) and raw_colors and not colors:
@@ -451,6 +451,10 @@ def resolve_inputs(config: dict[str, Any], skill_dir: Path) -> dict[str, Any]:
     for i in range(num_pages):
         src_path_str = sources[i % len(sources)]
         src_path = Path(src_path_str)
+        if src_path.suffix.lower() in VIDEO_EXTS:
+            raise ValueError(
+                f"UNSUPPORTED_VIDEO:photo-diary-cutout-words only supports static photos (JPG/PNG/WebP), not video: {src_path_str}"
+            )
         if not src_path.is_file():
             raise FileNotFoundError(f"SOURCE_NOT_FOUND:Photo file not found: {src_path_str}")
 
@@ -628,12 +632,18 @@ def main() -> int:
     duration = total_frames / float(FPS)
 
     # Pick 6 representative QA frame indices spanning all segments (including early fade, mid-type, end-complete)
+    n_pages = len(prepared_pages)
+    seg_starts = [0]
+    for f in spec["seg_frames"][:-1]:
+        seg_starts.append(seg_starts[-1] + f)
+
     qa_indices: list[int] = []
-    if len(prepared_pages) == 4:
+    if n_pages == 1:
+        f0 = spec["seg_frames"][0]
+        qa_targets = [int(f0 * p) for p in (0.08, 0.24, 0.42, 0.60, 0.78, 0.92)]
+        qa_indices = [max(0, min(total_frames - 1, idx)) for idx in qa_targets]
+    elif n_pages == 4:
         # Match reference sampling feel across all 4 segments
-        seg_starts = [0]
-        for f in spec["seg_frames"][:-1]:
-            seg_starts.append(seg_starts[-1] + f)
         qa_targets = [
             seg_starts[0] + int(spec["seg_frames"][0] * 0.25),
             seg_starts[0] + int(spec["seg_frames"][0] * 0.85),
@@ -644,10 +654,11 @@ def main() -> int:
         ]
         qa_indices = [max(0, min(total_frames - 1, idx)) for idx in qa_targets]
     else:
-        qa_indices = [
-            max(0, min(total_frames - 1, int(round((k + 0.5) / 6.0 * (total_frames - 1)))))
-            for k in range(6)
-        ]
+        for k in range(6):
+            p_i = min(n_pages - 1, int(round(k * (n_pages - 1) / 5.0)))
+            frac = 0.30 if (k == 0 and n_pages <= 3) else 0.78
+            idx = seg_starts[p_i] + int(spec["seg_frames"][p_i] * frac)
+            qa_indices.append(max(0, min(total_frames - 1, idx)))
     qa_index_set = set(qa_indices)
     qa_captured: dict[int, Image.Image] = {}
 
