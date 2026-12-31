@@ -1,6 +1,6 @@
 ---
 name: photo-diary-cutout-words
-description: 将用户上传的 1～N 张静态照片离线渲染为 3:4 竖版「照片日记 · 画面里的词」杂志分屏短视频（720×960、30fps H.264 MP4）。仅支持图片（支持单张或多张，1～N 张不限张数，每张生成 1 页约 5.2 秒挖空日记，4 张即原版 21.47 秒，不强制补页、四色纸板与 4 套挖空版式自动循环）。上半幅纯色卡面（#78cfdc / #f0cf4f / #6fa8dc / #f0cf4f）以复古等宽黑字（#10101b）配 0.2 秒闪烁光标逐词打出三行日记；下半幅原照柔淡入场，同步按序挖空 6 块矩形色块并将对应照片碎片嵌入上方句中。适用于单图或多图照片日记短视频，不支持视频素材、静图修图或无文字相册。
+description: 将用户上传的 1～N 张静态照片离线渲染为 3:4 竖版「照片日记 · 画面里的词」杂志分屏短视频（720×960、30fps H.264 MP4）。仅支持图片（支持单张或多张，1～N 张不限张数，每张生成 1 页约 5.2 秒挖空日记，4 张即原版 21.47 秒，不强制补页、四色纸板与 4 套挖空版式自动循环）。上半幅纯色卡面（#78cfdc / #f0cf4f / #6fa8dc / #f0cf4f）默认采用复古等宽黑字英文排版（#10101b，默认纯英文画面文案）配 0.2 秒闪烁光标逐词打出三行英文日记；下半幅原照柔淡入场，同步按序挖空 6 块矩形色块并将对应照片碎片嵌入上方句中。适用于单图或多图照片日记短视频，不支持视频素材、静图修图或无文字相册。
 license: "MIT"
 ---
 
@@ -19,8 +19,9 @@ license: "MIT"
 1. **看图定焦与原创日记文案（必做）**：
    - 接收用户上传的 **1～N 张静态照片**（JPG/PNG/WebP）。若缺少照片或误传视频，请提醒用户提供静态照片后再执行。
    - 逐张细看每张照片真实内容（主体、光线、动作、场景物件与情绪），确定对应焦点 `focuses`（如人像偏上 `[0.5, 0.42]`、手持物偏下 `[0.5, 0.56]`）。
+   - **画面文字语言铁律**：画面内文字严格默认保持纯英文（与原片英文排版美学一致）：哪怕用户用中文发指令，画面里生成的全部文案也必须写自然、克制、贴合画面的英文，切勿自行写成中文以免违和；仅当用户明确要求「文字改成中文」或亲自给出指定中文词句时，才可使用中文。
    - **严禁照搬模板套话、编造画面未出现的天气或写幼稚贴标签文案**：
-     - 必须依据每张照片里真实可见的细节，为 **每一张上传的照片** 各写 1 句自然、克制、有画面感的日记短句（传 N 张即写 N 句，每句约 8～14 个英文词或 16～28 个中文字，便于排成疏朗三行）；
+     - 必须依据每张照片里真实可见的细节，为 **每一张上传的照片** 各写 1 句自然、克制、有画面感的英文日记短句（传 N 张即写 N 句，每句约 8～14 个英文词，便于排成疏朗三行）；
      - 若用户明确提供句子则原样保留；如希望某块图块落在句中指定位置，可用 `[]` 或 `[1]`–`[6]` 标记，否则脚本自动均匀穿插 6 块照片碎片。
    - 完整字段定义见[参数与字段说明](references/params.md)。
 
@@ -66,8 +67,8 @@ python3 '<包相对路径>/scripts/render.py' --out 'outputs/photo_diary' --conf
 # 2. 四图完整照片日记（默认 21.47s 原版四段节奏，支持任意 1～N 张）
 python3 '<包相对路径>/scripts/render.py' --out 'outputs/photo_diary' --config-json '{"sources": ["inputs/p1.jpg", "inputs/p2.jpg", "inputs/p3.jpg", "inputs/p4.jpg"], "texts": ["Window light fell cleanly across the quiet avenue.", "Slow afternoon indoors before stepping back out.", "Evening breeze along the trees with warm company.", "Cream knit sleeves and a cold pink cup for the walk."]}'
 
-# 3. 多图中文日记 + 自定义每页秒数与可选本地授权音频
-python3 '<包相对路径>/scripts/render.py' --out 'outputs/photo_diary' --config-json '{"sources": ["inputs/p1.jpg", "inputs/p2.jpg", "inputs/p3.jpg"], "seconds_per_page": 4.5, "bgm_path": "inputs/bgm.m4a", "texts": ["推开窗看见整条街慢慢亮起暮色。", "留住这一刻安安静静的房间与光影。", "把傍晚的风折进六块小小的画面里。"]}'
+# 3. 多图英文日记 + 自定义每页秒数与可选本地授权音频
+python3 '<包相对路径>/scripts/render.py' --out 'outputs/photo_diary' --config-json '{"sources": ["inputs/p1.jpg", "inputs/p2.jpg", "inputs/p3.jpg"], "seconds_per_page": 4.5, "bgm_path": "inputs/bgm.m4a", "texts": ["Late afternoon light stretched slowly across the quiet street.", "A calm room holding the last amber glow before dusk.", "Folding the evening breeze into six tiny pieces of today."]}'
 ```
 
 ---
@@ -78,7 +79,7 @@ python3 '<包相对路径>/scripts/render.py' --out 'outputs/photo_diary' --conf
 - `references/params.md`：完整 JSON 参数表、节奏配置与错误码说明。
 - `assets/fonts/CourierPrime-Bold.ttf`：上半幅打字机主标题等宽粗体字体。
 - `assets/fonts/CourierPrime-Regular.ttf`：配套复古打字机常规字体。
-- `assets/fonts/NotoSansSC-Bold.ttf`：简体中文离线无缝兜底字体。
+- `assets/fonts/NotoSansSC-Bold.ttf`：仅在用户明确指定中文文案时的字形兜底。
 - `assets/fonts/OFL.txt`：随包字体 SIL Open Font License 1.1 授权文本。
 
 ---
