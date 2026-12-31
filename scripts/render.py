@@ -3,8 +3,8 @@
 
 Renders a 720x960 30fps editorial split-panel video:
 - Top half (720x480): cycling pastel-vivid solid paper card (#78cfdc / #f0cf4f / #6fa8dc / #f0cf4f)
-  with 3-line centered black typewriter diary text (#10101b) and 6 inline cropped photo tiles
-  revealed word-by-word with a blinking cursor (0.2s beat, 2/3 duty cycle).
+  with 3-line centered clean geometric sans-serif diary text (#10101b, Inter-Regular.ttf) and 6 inline
+  cropped photo tiles revealed word-by-word with a blinking cursor (0.2s beat, 2/3 duty cycle).
 - Bottom half (720x480): user photo fading in cleanly (~0.36s), with the exact 6 rectangular tiles
   progressively punched out into matching top-panel solid color as each tile appears in the sentence.
 """
@@ -117,8 +117,21 @@ def has_cjk(text: str) -> bool:
     return any(is_cjk(c) for c in text)
 
 
-def load_font(path: Path, size: int) -> ImageFont.FreeTypeFont:
-    return ImageFont.truetype(str(path), size=size)
+def load_font(path: Path, size: int, weight: int | None = None) -> ImageFont.FreeTypeFont:
+    font = ImageFont.truetype(str(path), size=size)
+    if weight is not None:
+        try:
+            axes = font.get_variation_axes()
+            if len(axes) == 2:
+                opsz = max(int(axes[0]["minimum"]), min(int(axes[0]["maximum"]), size))
+                w_val = max(int(axes[1]["minimum"]), min(int(axes[1]["maximum"]), weight))
+                font.set_variation_by_axes([opsz, w_val])
+            elif len(axes) == 1:
+                w_val = max(int(axes[0]["minimum"]), min(int(axes[0]["maximum"]), weight))
+                font.set_variation_by_axes([w_val])
+        except Exception:
+            pass
+    return font
 
 
 def split_runs(text: str) -> list[tuple[str, bool]]:
@@ -569,7 +582,7 @@ def main() -> int:
 
     skill_dir = Path(__file__).resolve().parent.parent
     fonts_dir = skill_dir / "assets" / "fonts"
-    latin_font_path = fonts_dir / "CourierPrime-Bold.ttf"
+    latin_font_path = fonts_dir / "Inter-Regular.ttf"
     cjk_font_path = fonts_dir / "NotoSansSC-Bold.ttf"
     if not latin_font_path.is_file() or not cjk_font_path.is_file():
         return emit_error("MISSING_FONT", "Bundled fonts are missing in assets/fonts/.")
@@ -585,10 +598,10 @@ def main() -> int:
     except Exception as exc:
         return emit_error("INVALID_CONFIG", str(exc))
 
-    # Prepare fonts
-    latin_font = load_font(latin_font_path, 23)
+    # Prepare fonts (clean crisp Regular/Medium weight geometric sans matching diary.jpg)
+    latin_font = load_font(latin_font_path, 24, weight=450)
     cjk_font = load_font(cjk_font_path, 22)
-    qa_font = load_font(latin_font_path, 16)
+    qa_font = load_font(latin_font_path, 16, weight=500)
 
     # Precompute all page assets
     prepared_pages: list[dict[str, Any]] = []
